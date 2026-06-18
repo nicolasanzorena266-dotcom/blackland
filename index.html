@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BLACKLAND · Versión completa</title>
+<style>
+  :root{
+    --bg:#050505;
+    --panel:#101010;
+    --panel2:#151515;
+    --line:#2a2a2a;
+    --text:#ddd5c8;
+    --muted:#8f877b;
+    --accent:#b13a32;
+    --warn:#d0aa62;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Courier New", monospace;
+    image-rendering:pixelated;
+    user-select:none;
+  }
+  button,input{font-family:inherit}
+  #app{
+    width:100vw;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 48% 45%, rgba(95,75,55,.12), transparent 38%),
+      linear-gradient(180deg,#030303,#090909 55%,#030303);
+  }
+  .screen{
+    width:min(1120px,96vw);
+    height:min(700px,94vh);
+    border:1px solid #202020;
+    background:#080808;
+    box-shadow:0 0 0 4px #040404,0 30px 90px rgba(0,0,0,.8);
+    position:relative;
+    overflow:hidden;
+  }
+  .center{
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:34px;
+  }
+  .title{
+    font-size:48px;
+    letter-spacing:12px;
+    margin-bottom:12px;
+    color:#e1d8c8;
+    text-shadow:0 0 14px rgba(190,160,110,.18);
+  }
+  .subtitle{
+    max-width:720px;
+    color:#989083;
+    line-height:1.6;
+    font-size:15px;
+  }
+  .namebox{
+    margin-top:32px;
+    width:min(430px,90%);
+  }
+  input{
+    width:100%;
+    padding:14px;
+    background:#0c0c0c;
+    border:1px solid #333;
+    color:var(--text);
+    text-align:center;
+    font-size:18px;
+    outline:none;
+  }
+  .btn{
+    margin-top:14px;
+    padding:12px 18px;
+    min-width:170px;
+    background:#181818;
+    border:1px solid #3a3a3a;
+    color:#e7ded0;
+    cursor:pointer;
+  }
+  .btn:hover{background:#222;border-color:#777}
+  .small{
+    margin-top:18px;
+    color:#777;
+    font-size:12px;
+    max-width:680px;
+    line-height:1.4;
+  }
+  #gameWrap{
+    display:none;
+    width:100%;
+    height:100%;
+    grid-template-columns:1fr 315px;
+    grid-template-rows:1fr 145px;
+  }
+  #canvasBox{
+    grid-column:1;
+    grid-row:1;
+    position:relative;
+    background:#050505;
+    overflow:hidden;
+  }
+  #gameCanvas{
+    width:100%;
+    height:100%;
+    display:block;
+    cursor:crosshair;
+    background:#060606;
+  }
+  #side{
+    grid-column:2;
+    grid-row:1 / span 2;
+    border-left:1px solid #222;
+    background:linear-gradient(180deg,#111,#090909);
+    padding:16px;
+    overflow-y:auto;
+  }
+  #logPanel{
+    grid-column:1;
+    grid-row:2;
+    border-top:1px solid #222;
+    background:#101010;
+    padding:15px 18px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+  #thought{
+    min-height:48px;
+    white-space:pre-wrap;
+    line-height:1.45;
+    color:#e5dccd;
+    font-size:16px;
+  }
+  #hint{
+    margin-top:8px;
+    color:#8d857a;
+    font-size:12px;
+  }
+  .sideTitle{
+    font-size:12px;
+    color:#837b71;
+    letter-spacing:2px;
+    padding-bottom:8px;
+    border-bottom:1px solid #292929;
+    margin-bottom:10px;
+  }
+  .objective{
+    padding:10px;
+    margin-bottom:16px;
+    background:#0b0b0b;
+    border:1px solid #222;
+    color:#c9c0b2;
+    font-size:13px;
+    line-height:1.45;
+  }
+  .clue{
+    padding:9px 0;
+    border-bottom:1px solid #202020;
+    color:#afa79b;
+    font-size:12px;
+    line-height:1.42;
+  }
+  .clue b{
+    color:#d6cdbc;
+    font-weight:normal;
+  }
+  #interact{
+    display:none;
+    position:absolute;
+    left:50%;
+    bottom:16px;
+    transform:translateX(-50%);
+    z-index:8;
+    padding:10px 14px;
+    background:#181818;
+    border:1px solid #5d5548;
+    color:#eee2d0;
+    cursor:pointer;
+    box-shadow:0 8px 20px rgba(0,0,0,.55);
+  }
+  #interact:hover{background:#242424}
+  #sceneTag{
+    position:absolute;
+    top:14px;
+    left:14px;
+    z-index:6;
+    background:rgba(8,8,8,.78);
+    border:1px solid #292929;
+    color:#a39a8d;
+    padding:8px 10px;
+    font-size:12px;
+    letter-spacing:1px;
+  }
+  #soundToggle{
+    position:absolute;
+    top:14px;
+    right:14px;
+    z-index:9;
+    background:rgba(8,8,8,.78);
+    border:1px solid #292929;
+    color:#9d9588;
+    padding:8px 10px;
+    font-size:12px;
+    cursor:pointer;
+  }
+  #fade{
+    position:absolute;
+    inset:0;
+    z-index:20;
+    background:#050505;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .45s ease;
+  }
+  #glitch{
+    position:absolute;
+    inset:0;
+    z-index:28;
+    pointer-events:none;
+    display:none;
+    mix-blend-mode:normal;
+    opacity:.95;
+  }
+  #modal{
+    display:none;
+    position:absolute;
+    inset:0;
+    z-index:35;
+    align-items:center;
+    justify-content:center;
+    background:rgba(0,0,0,.84);
+    padding:26px;
+  }
+  #modalCard{
+    width:min(720px,92vw);
+    max-height:calc(100vh - 70px);
+    background:#101010;
+    border:1px solid #333;
+    padding:24px;
+    box-shadow:0 22px 86px rgba(0,0,0,.75);
+    display:flex;
+    flex-direction:column;
+  }
+  #modalText{
+    white-space:pre-wrap;
+    line-height:1.55;
+    color:#d8d0c2;
+    font-size:15px;
+    overflow-y:auto;
+    padding-right:12px;
+    margin-right:-8px;
+  }
+  #modalText::-webkit-scrollbar,#side::-webkit-scrollbar{width:8px}
+  #modalText::-webkit-scrollbar-track,#side::-webkit-scrollbar-track{background:#0a0a0a}
+  #modalText::-webkit-scrollbar-thumb,#side::-webkit-scrollbar-thumb{background:#3a342e}
+  #modal .btn{flex-shrink:0;min-width:130px}
+  .endingTitle{
+    font-size:23px;
+    letter-spacing:5px;
+    color:#ddd4c4;
+    margin-bottom:16px;
+  }
+  .sep{height:1px;background:#242424;margin:14px 0}
+  @media(max-width:820px){
+    .screen{width:100vw;height:100vh;border:0}
+    #gameWrap{grid-template-columns:1fr;grid-template-rows:1fr 138px 155px}
+    #side{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #222;padding:12px}
+    #logPanel{grid-column:1;grid-row:2}
+    .title{font-size:34px;letter-spacing:8px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="screen">
+    <div class="center" id="start">
+      <div class="title">BLACKLAND</div>
+      <div class="subtitle">
+        Una ciudad industrial quedó apagada durante la noche. No hay personas, no hay electricidad, no hay sonido.
+        Solo queda recorrer, observar y reconstruir lo ocurrido.
+      </div>
+      <div class="namebox">
+        <input id="nameInput" maxlength="24" placeholder="Nombre del personaje"/>
+        <button class="btn" id="startBtn">Empezar</button>
+      </div>
+      <div class="small">
+        Click para moverte. Cuando estés cerca de algo relevante, aparece “Examinar”.
+        El sonido se activa después de empezar.
+      </div>
+    </div>
+
+    <div id="gameWrap">
+      <div id="canvasBox">
+        <div id="sceneTag"></div>
+        <button id="soundToggle">SONIDO: ON</button>
+        <canvas id="gameCanvas" width="790" height="555"></canvas>
+        <canvas id="glitch" width="790" height="555"></canvas>
+        <button id="interact">Examinar</button>
+        <div id="fade"></div>
+      </div>
+      <div id="side">
+        <div class="sideTitle">EXPEDIENTE PERSONAL</div>
+        <div class="objective" id="objective"></div>
+        <div class="sideTitle">REGISTRO</div>
+        <div id="clues"></div>
+      </div>
+      <div id="logPanel">
+        <div id="thought"></div>
+        <div id="hint"></div>
+      </div>
+    </div>
+
+    <div id="modal">
+      <div id="modalCard">
+        <div id="modalText"></div>
+        <button class="btn" id="modalBtn">Continuar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const glitchCanvas = document.getElementById("glitch");
+  const gctx = glitchCanvas.getContext("2d");
+  gctx.imageSmoothingEnabled = false;
+
+  const start = document.getElementById("start");
+  const gameWrap = document.getElementById("gameWrap");
+  const nameInput = document.getElementById("nameInput");
+  const startBtn = document.getElementById("startBtn");
+  const thoughtEl = document.getElementById("thought");
+  const hintEl = document.getElementById("hint");
+  const objectiveEl = document.getElementById("objective");
+  const cluesEl = document.getElementById("clues");
+  const interactBtn = document.getElementById("interact");
+  const sceneTag = document.getElementById("sceneTag");
+  const fade = document.getElementById("fade");
+  const modal = document.getElementById("modal");
+  const modalText = document.getElementById("modalText");
+  const modalBtn = document.getElementById("modalBtn");
+  const soundToggle = document.getElementById("soundToggle");
+
+  let playerName = "Nadie";
+  let currentScene = "apartment";
+  let player = {x:395,y:330,tx:395,ty:330,speed:2.15};
+  let interactTarget = null;
+  let modalQueue = [];
+  let clueList = [];
+  let scenes = {};
+  let soundEnabled = true;
+  let chapter = 1;
+  let glitching = false;
+  let glitchUntil = 0;
+  let glitchCooldown = {};
+  let visualWeight = 0;
+
+  const flags = {
+    checkedPhone:false, checkedLight:false, sawKiosk:false, checkedContacts:false,
+    rooftopSignal:false, sawAntenna:false, enteredBlackout:false,
+    foundMaintenance:false, foundMap:false, foundPattern:false, foundFinalAccess:false,
+    foundAudio:false, foundClock:false, foundAntennaCore:false, finalReady:false,
+    factoryAccess:false, productionLine:false, workerBoard:false, archiveRoute:false,
+    archiveIndex:false, archivePlan:false, archivePeople:false,
+    residenceAccess:false, schoolLog:false, hospitalLog:false, apartmentRows:false,
+    stationKey:false, stationSchedule:false, stationPlatform:false, stationSignal:false,
+    plazaMarks:false, observatoryMap:false, centerGate:false,
+    finalA:false, finalB:false, finalC:false
+  };
+
+  // Audio procedural
+  let audioCtx, masterGain, droneOsc=[], droneGain, lfo, lfoGain;
+  const musicBoost = 3.8;
+  let finalMusicGain = null;
+  let finalMusicNodes = [];
+
+  const sceneAudio = {
+    apartment:{freqs:[54,81], gain:.022},
+    hall:{freqs:[50,75], gain:.026},
+    street:{freqs:[47,70], gain:.028},
+    rooftop:{freqs:[43,64,96], gain:.032},
+    blackout:{freqs:[38,57,114], gain:.04},
+    antennaGate:{freqs:[42,84,126], gain:.045},
+    controlRoom:{freqs:[55,110,165], gain:.04},
+    undergrid:{freqs:[36,72,108], gain:.052},
+    core:{freqs:[33,66,99], gain:.06},
+    factoryGate:{freqs:[40,60,120], gain:.05},
+    factoryFloor:{freqs:[36,54,108], gain:.06},
+    factoryControl:{freqs:[44,88,132], gain:.052},
+    archiveExterior:{freqs:[48,72,96], gain:.042},
+    archiveHall:{freqs:[41,82,123], gain:.052},
+    sealedRoom:{freqs:[35,70,140], gain:.065},
+    residenceBlock:{freqs:[52,78,104], gain:.045},
+    schoolHospital:{freqs:[46,69,92], gain:.05},
+    stationExterior:{freqs:[39,78,117], gain:.055},
+    platform:{freqs:[34,68,102], gain:.065},
+    plaza:{freqs:[31,62,93], gain:.07},
+    observatory:{freqs:[28,56,112], gain:.075},
+    finalChamber:{freqs:[25,50,75,100], gain:.082}
+  };
+
+  function initAudio(){
+    if(audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = soundEnabled ? 1.0 : 0;
+    masterGain.connect(audioCtx.destination);
+    droneGain = audioCtx.createGain();
+    droneGain.gain.value = 0.10;
+    droneGain.connect(masterGain);
+
+    lfo = audioCtx.createOscillator();
+    lfo.frequency.value = 0.06;
+    lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 0.018;
+    lfo.connect(lfoGain);
+    lfoGain.connect(droneGain.gain);
+    lfo.start();
+
+    for(let i=0;i<4;i++){
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = i%2===0 ? "sine" : "triangle";
+      o.frequency.value = 40*(i+1);
+      g.gain.value = i===0 ? .55 : .32;
+      o.connect(g);
+      g.connect(droneGain);
+      o.start();
+      droneOsc.push({o,g});
+    }
+  }
+
+  function setMusic(scene){
+    if(!audioCtx) return;
+    const cfg = sceneAudio[scene] || sceneAudio.street;
+    const now = audioCtx.currentTime;
+    droneGain.gain.cancelScheduledValues(now);
+    droneGain.gain.linearRampToValueAtTime(cfg.gain * musicBoost, now + .9);
+    droneOsc.forEach((d,i)=>{
+      const f = cfg.freqs[i] || cfg.freqs[cfg.freqs.length-1]*(i+1);
+      d.o.frequency.cancelScheduledValues(now);
+      d.o.frequency.linearRampToValueAtTime(f, now + 1.2);
+      d.g.gain.cancelScheduledValues(now);
+      d.g.gain.linearRampToValueAtTime(i < cfg.freqs.length ? (i===0?.55:.30) : 0, now+.8);
+    });
+  }
+
+  function playStatic(duration=.28, volume=.6){
+    if(!audioCtx || !soundEnabled) return;
+    const sr = audioCtx.sampleRate;
+    const len = Math.floor(sr * duration);
+    const buffer = audioCtx.createBuffer(1, len, sr);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<len;i++){
+      data[i] = (Math.random()*2-1) * (1 - i/len);
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1800 + Math.random()*1600;
+    filter.Q.value = .8;
+    const gain = audioCtx.createGain();
+    gain.gain.value = volume;
+    src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+    src.start();
+  }
+
+  function playStringCue(kind="chapter"){
+    if(!audioCtx || !soundEnabled) return;
+    const now = audioCtx.currentTime;
+    const duration = kind === "intro" ? 5.5 : 7.2;
+    const baseGain = kind === "intro" ? .16 : .20;
+    const notes = kind === "intro"
+      ? [220, 261.63, 329.63, 392]
+      : [196, 246.94, 293.66, 369.99];
+
+    const bus = audioCtx.createGain();
+    bus.gain.setValueAtTime(0, now);
+    bus.gain.linearRampToValueAtTime(baseGain, now + .45);
+    bus.gain.linearRampToValueAtTime(baseGain * .82, now + duration - 1.2);
+    bus.gain.linearRampToValueAtTime(0, now + duration);
+    bus.connect(masterGain);
+
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const detune = audioCtx.createOscillator();
+      const detuneGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.detune.setValueAtTime((idx-1.5)*5, now);
+
+      detune.type = "sine";
+      detune.frequency.value = .9 + idx*.17;
+      detuneGain.gain.value = 7 + idx;
+      detune.connect(detuneGain);
+      detuneGain.connect(osc.detune);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(780 + idx*120, now);
+      filter.Q.value = 5;
+
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(.28, now + .8 + idx*.12);
+      gain.gain.linearRampToValueAtTime(.16, now + duration - .8);
+      gain.gain.linearRampToValueAtTime(0, now + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(bus);
+
+      osc.start(now + idx*.05);
+      detune.start(now + idx*.05);
+      osc.stop(now + duration + .2);
+      detune.stop(now + duration + .2);
+    });
+  }
+
+  function startFinalStrings(){
+    if(!audioCtx || !soundEnabled) return;
+    stopFinalStrings();
+    const now = audioCtx.currentTime;
+    finalMusicGain = audioCtx.createGain();
+    finalMusicGain.gain.setValueAtTime(0, now);
+    finalMusicGain.gain.linearRampToValueAtTime(.28, now + 2.2);
+    finalMusicGain.connect(masterGain);
+
+    const freqs = [174.61, 207.65, 261.63, 311.13, 349.23];
+    freqs.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const vib = audioCtx.createOscillator();
+      const vibGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = idx % 2 ? "sawtooth" : "triangle";
+      osc.frequency.value = freq;
+      osc.detune.value = (idx - 2) * 6;
+
+      vib.type = "sine";
+      vib.frequency.value = 4.3 + idx * .25;
+      vibGain.gain.value = 10;
+      vib.connect(vibGain);
+      vibGain.connect(osc.detune);
+
+      filter.type = "bandpass";
+      filter.frequency.value = 650 + idx * 90;
+      filter.Q.value = 1.4;
+
+      gain.gain.value = idx === 0 ? .32 : .22;
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(finalMusicGain);
+
+      osc.start(now);
+      vib.start(now);
+      finalMusicNodes.push(osc, vib);
+    });
+  }
+
+  function stopFinalStrings(){
+    if(finalMusicNodes.length){
+      finalMusicNodes.forEach(n => { try { n.stop(); } catch(e){} });
+      finalMusicNodes = [];
+    }
+    if(finalMusicGain){
+      try { finalMusicGain.disconnect(); } catch(e){}
+      finalMusicGain = null;
+    }
+  }
+
+  soundToggle.onclick = () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.textContent = "SONIDO: " + (soundEnabled ? "ON" : "OFF");
+    if(masterGain) masterGain.gain.value = soundEnabled ? 1.0 : 0;
+  };
+
+  function triggerGlitch(key="generic", duration=360, force=false){
+    const now = performance.now();
+    if(!force && glitchCooldown[key]) return;
+    glitchCooldown[key] = true;
+    glitching = true;
+    glitchUntil = now + duration;
+    glitchCanvas.style.display = "block";
+    playStatic(Math.min(.45, duration/1000), .65);
+    setTimeout(()=> {
+      glitching = false;
+      glitchCanvas.style.display = "none";
+    }, duration);
+  }
+
+  function drawGlitch(){
+    if(!glitching) return;
+    gctx.clearRect(0,0,glitchCanvas.width,glitchCanvas.height);
+
+    // base RGB channel displacement
+    gctx.globalCompositeOperation = "source-over";
+    gctx.globalAlpha = .70;
+    gctx.filter = "none";
+    gctx.drawImage(canvas, -10 + Math.random()*8, 0);
+    gctx.globalCompositeOperation = "lighter";
+
+    gctx.globalAlpha = .55;
+    gctx.fillStyle = "rgba(255,0,70,.42)";
+    gctx.fillRect(0,0,glitchCanvas.width,glitchCanvas.height);
+    gctx.drawImage(canvas, 12 + Math.random()*16, 0);
+
+    gctx.globalAlpha = .42;
+    gctx.fillStyle = "rgba(0,220,255,.42)";
+    gctx.fillRect(0,0,glitchCanvas.width,glitchCanvas.height);
+    gctx.drawImage(canvas, -18 - Math.random()*12, 0);
+
+    gctx.globalAlpha = 1;
+    gctx.globalCompositeOperation = "source-over";
+
+    const lines = 42;
+    for(let i=0;i<lines;i++){
+      const y = Math.random()*glitchCanvas.height|0;
+      const h = 2 + Math.random()*14|0;
+      const xoff = (Math.random()*80-40)|0;
+      gctx.drawImage(canvas,0,y,glitchCanvas.width,h,xoff,y,glitchCanvas.width,h);
+    }
+
+    const colors = [
+      "rgba(255,0,80,.55)",
+      "rgba(0,220,255,.52)",
+      "rgba(255,230,0,.42)",
+      "rgba(120,0,255,.38)"
+    ];
+    for(let i=0;i<18;i++){
+      gctx.fillStyle = colors[i % colors.length];
+      gctx.fillRect(
+        (Math.random()*glitchCanvas.width)|0,
+        (Math.random()*glitchCanvas.height)|0,
+        40 + Math.random()*220,
+        3 + Math.random()*18
+      );
+    }
+
+    for(let i=0;i<320;i++){
+      gctx.fillStyle = Math.random()>.5 ? "rgba(255,255,255,.24)" : "rgba(0,0,0,.30)";
+      gctx.fillRect(Math.random()*glitchCanvas.width|0, Math.random()*glitchCanvas.height|0, 2+Math.random()*5|0, 1+Math.random()*3|0);
+    }
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+  }
+  function setThought(t, hint=""){
+    thoughtEl.textContent = t;
+    hintEl.textContent = hint;
+  }
+  function setObjective(t){ objectiveEl.textContent = t; }
+  function addClue(title,text){
+    if(clueList.find(c=>c.title===title)) return;
+    clueList.push({title,text});
+    renderClues();
+  }
+  function renderClues(){
+    cluesEl.innerHTML = "";
+    clueList.forEach(c=>{
+      const div=document.createElement("div");
+      div.className="clue";
+      div.innerHTML = `<b>${escapeHtml(c.title)}</b><br>${escapeHtml(c.text)}`;
+      cluesEl.appendChild(div);
+    });
+  }
+  function showModal(text,cb){
+    modalQueue.push({text,cb});
+    if(modal.style.display !== "flex") nextModal();
+  }
+  function nextModal(){
+    if(modalQueue.length===0){ modal.style.display="none"; return; }
+    const item=modalQueue.shift();
+    modalText.textContent = item.text;
+    modalText.scrollTop = 0;
+    modal.style.display = "flex";
+    modalBtn.onclick = () => {
+      modal.style.display = "none";
+      if(item.cb) item.cb();
+      setTimeout(nextModal,50);
+    };
+  }
+  function transition(sceneName,spawn){
+    fade.style.opacity=1;
+    setTimeout(()=>{
+      currentScene=sceneName;
+      if(spawn){player.x=spawn.x;player.y=spawn.y;player.tx=spawn.x;player.ty=spawn.y;}
+      loadScene();
+      fade.style.opacity=0;
+    },420);
+  }
+  function loadScene(){
+    const s=scenes[currentScene];
+    sceneTag.textContent=s.tag||"";
+    visualWeight=s.weight||0;
+    setObjective(s.objective());
+    setMusic(currentScene);
+    if(s.onEnter) s.onEnter();
+  }
+
+  function rect(x,y,w,h,fill,stroke){
+    ctx.fillStyle=fill; ctx.fillRect(x,y,w,h);
+    if(stroke){ ctx.strokeStyle=stroke; ctx.strokeRect(x+.5,y+.5,w-1,h-1); }
+  }
+  function line(x1,y1,x2,y2,color="#333",w=1){
+    ctx.strokeStyle=color; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.lineWidth=1;
+  }
+  function textSmall(txt,x,y,color="#777166"){
+    ctx.fillStyle=color; ctx.font="10px Courier New"; ctx.fillText(txt,x,y);
+  }
+  function drawGrid(){
+    ctx.strokeStyle="rgba(255,255,255,.022)";
+    for(let x=0;x<canvas.width;x+=32){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+    for(let y=0;y<canvas.height;y+=32){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+  }
+  function noise(){
+    const n=140 + visualWeight*55;
+    for(let i=0;i<n;i++){
+      ctx.fillStyle = Math.random()>.5 ? `rgba(255,255,255,${.018+visualWeight*.005})` : `rgba(0,0,0,${.06+visualWeight*.025})`;
+      ctx.fillRect(Math.random()*canvas.width|0,Math.random()*canvas.height|0,1,1);
+    }
+  }
+  function heavyDistortion(){
+    if(visualWeight<=0) return;
+    ctx.fillStyle=`rgba(120,100,80,${0.018*visualWeight})`;
+    for(let i=0;i<visualWeight*18;i++){
+      ctx.fillRect((i*73)%canvas.width, (i*131)%canvas.height, 50+(i%4)*18, 2);
+    }
+    if(visualWeight>=3){
+      ctx.strokeStyle=`rgba(160,40,35,${0.035*visualWeight})`;
+      for(let i=0;i<6;i++){
+        ctx.beginPath();
+        ctx.moveTo(80+i*100,60);
+        ctx.lineTo(120+i*90,500);
+        ctx.stroke();
+      }
+    }
+  }
+  function drawPlayer(){
+    const x=player.x|0,y=player.y|0;
+    const g=ctx.createRadialGradient(x,y,18,x,y,130+visualWeight*18);
+    g.addColorStop(0,"rgba(215,190,145,.13)");
+    g.addColorStop(.45,"rgba(180,150,105,.045)");
+    g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=g; ctx.fillRect(x-175,y-175,350,350);
+    ctx.save(); ctx.translate(x,y);
+    rect(-5,-8,10,14,"#171717","#303030");
+    rect(-4,-12,8,6,"#b13a32","#631d1a");
+    rect(-2,6,3,5,"#202020");
+    rect(2,6,3,5,"#202020");
+    ctx.restore();
+  }
+  function drawCar(x,y,rot=0){
+    ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+    rect(-24,-12,48,24,"#151515","#2c2c2c");
+    rect(-12,-9,20,18,"#090909","#202020");
+    rect(-28,-8,4,7,"#262626"); rect(24,-8,4,7,"#262626");
+    ctx.restore();
+  }
+  function drawStreetBase(){
+    rect(0,0,790,555,"#060606");
+    rect(0,220,790,116,"#0b0b0b","#151515");
+    rect(0,336,790,48,"#141414");
+    rect(0,172,790,48,"#121212");
+    for(let x=0;x<790;x+=82) rect(x+28,276,32,4,"#292720");
+    for(let x=20;x<790;x+=98){ rect(x,180,28,6,"#202020"); rect(x+38,354,28,6,"#202020"); }
+  }
+
+  function dist(a,b,c,d){ return Math.hypot(a-c,b-d); }
+  function getNearInteractive(){
+    const s=scenes[currentScene];
+    if(!s || !s.interactives) return null;
+    let best=null,bestD=9999;
+    for(const it of s.interactives){
+      if(it.hidden && it.hidden()) continue;
+      const d=dist(player.x,player.y,it.x,it.y), rad=it.radius||44;
+      if(d<rad && d<bestD){best=it;bestD=d;}
+    }
+    return best;
+  }
+  function drawInteractives(){
+    const s=scenes[currentScene]; if(!s.interactives) return;
+    for(const it of s.interactives){
+      if(it.hidden && it.hidden()) continue;
+      if(it.subtle) continue;
+      const d=dist(player.x,player.y,it.x,it.y);
+      if(d<95){
+        ctx.strokeStyle = d<(it.radius||44) ? "rgba(210,175,105,.72)" : "rgba(210,175,105,.22)";
+        ctx.beginPath(); ctx.arc(it.x,it.y,8,0,Math.PI*2); ctx.stroke();
+      }
+    }
+  }
+  function update(){
+    const dx=player.tx-player.x, dy=player.ty-player.y, d=Math.hypot(dx,dy);
+    if(d>1){
+      const sp=player.speed * (visualWeight>=4 ? .88 : 1);
+      player.x += dx/d * Math.min(sp,d);
+      player.y += dy/d * Math.min(sp,d);
+    }
+    interactTarget=getNearInteractive();
+    if(interactTarget){
+      interactBtn.style.display="block";
+      interactBtn.textContent=interactTarget.label||"Examinar";
+    }else interactBtn.style.display="none";
+  }
+  function draw(){
+    const s=scenes[currentScene];
+    s.draw();
+    drawInteractives();
+    drawPlayer();
+    heavyDistortion();
+    const vg=ctx.createRadialGradient(395,278,120,395,278,560);
+    vg.addColorStop(0,"rgba(0,0,0,0)");
+    vg.addColorStop(.7,`rgba(0,0,0,${.35+visualWeight*.035})`);
+    vg.addColorStop(1,`rgba(0,0,0,${.78+visualWeight*.025})`);
+    ctx.fillStyle=vg; ctx.fillRect(0,0,790,555);
+    noise();
+    drawGlitch();
+  }
+  function loop(){
+    update(); draw(); requestAnimationFrame(loop);
+  }
+
+  canvas.addEventListener("click",e=>{
+    if(modal.style.display==="flex") return;
+    const r=canvas.getBoundingClientRect();
+    const x=(e.clientX-r.left)*(canvas.width/r.width);
+    const y=(e.clientY-r.top)*(canvas.height/r.height);
+    const s=scenes[currentScene];
+    if(s.isWalkable && !s.isWalkable(x,y)){ setThought("No puedo pasar por ahí."); return; }
+    player.tx=Math.max(12,Math.min(canvas.width-12,x));
+    player.ty=Math.max(16,Math.min(canvas.height-16,y));
+  });
+  interactBtn.onclick=()=>{ if(interactTarget) interactTarget.action(); };
+  startBtn.onclick=startGame;
+  nameInput.addEventListener("keydown",e=>{ if(e.key==="Enter") startGame(); });
+
+  function startGame(){
+    playerName = nameInput.value.trim() || "Nadie";
+    initAudio();
+    if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+    start.style.display="none";
+    gameWrap.style.display="grid";
+    playStringCue("intro");
+    showModal(
+`Me llamo ${playerName}.
+
+Anoche Blackland seguía encendida.
+
+Recuerdo las luces bajas de la avenida. Recuerdo el ruido de los colectivos. Recuerdo la fábrica del sur expulsando humo sobre los techos.
+
+Esta mañana no escucho nada.`,
+      ()=>{
+        currentScene="apartment";
+        player={x:395,y:330,tx:395,ty:330,speed:2.15};
+        loadScene();
+        requestAnimationFrame(loop);
+      }
+    );
+  }
+
+  // CAPÍTULO 1
+  scenes.apartment={
+    tag:"CAPÍTULO 1 · DEPARTAMENTO",
+    weight:0,
+    objective:()=> "Salir del departamento y entender por qué no hay señal ni electricidad.",
+    isWalkable:(x,y)=>x>88&&x<690&&y>72&&y<460,
+    draw(){
+      rect(0,0,790,555,"#050505");
+      rect(88,72,602,388,"#131313","#252525");
+      rect(105,92,160,100,"#0d0d0d","#2b2b2b");
+      rect(288,94,160,86,"#101010","#2b2b2b");
+      rect(475,94,184,126,"#0f0f0f","#2b2b2b");
+      rect(115,232,190,88,"#101010","#2b2b2b");
+      rect(335,235,308,148,"#111","#2b2b2b");
+      rect(623,294,44,82,"#1d1715","#3a302b");
+      rect(132,116,76,42,"#202020","#313131");
+      rect(315,118,44,44,"#181818","#2c2c2c");
+      rect(520,135,88,36,"#171717","#2c2c2c");
+      rect(412,275,75,44,"#131313","#2a2a2a");
+      rect(502,275,18,28,"#0c0c0c","#2f2f2f");
+      textSmall("PUERTA",620,287);
+      drawGrid();
+    },
+    onEnter(){ setThought("Me desperté tarde. O el reloj dejó de avanzar.","Click para moverte. Acercate a objetos y examiná."); },
+    interactives:[
+      {x:510,y:288,radius:38,label:"Examinar celular",action(){
+        flags.checkedPhone=true;
+        setThought("Sin señal. La hora sigue fija desde que abrí los ojos.");
+        addClue("Celular","Sin señal. La hora no avanza.");
+        if(flags.checkedLight) setObjective("Revisar la puerta del departamento.");
+      }},
+      {x:336,y:140,radius:40,label:"Probar luz",action(){
+        flags.checkedLight=true;
+        setThought("No responde. Ni un parpadeo.");
+        addClue("Electricidad","La luz del departamento no responde.");
+        if(flags.checkedPhone) setObjective("Revisar la puerta del departamento.");
+      }},
+      {x:645,y:335,radius:48,label:"Abrir puerta",hidden:()=>!flags.checkedPhone||!flags.checkedLight,action(){
+        transition("hall",{x:120,y:280});
+      }}
+    ]
+  };
+
+  scenes.hall={
+    tag:"CAPÍTULO 1 · EDIFICIO",
+    weight:0,
+    objective:()=> "Bajar a la calle.",
+    isWalkable:(x,y)=>x>58&&x<725&&y>126&&y<410,
+    draw(){
+      rect(0,0,790,555,"#050505");
+      rect(58,126,667,284,"#101010","#262626");
+      for(let i=0;i<5;i++){ rect(88+i*122,154,66,100,"#151515","#2b2b2b"); rect(94+i*122,166,8,8,"#292929");}
+      rect(648,280,62,96,"#191919","#363636");
+      rect(658,296,42,15,"#0b0b0b","#252525"); rect(658,322,42,15,"#0b0b0b","#252525"); rect(658,348,42,15,"#0b0b0b","#252525");
+      textSmall("ESCALERA",646,272);
+      drawGrid();
+    },
+    onEnter(){ setThought("No hay voces. No hay puertas abriéndose. No hay pasos."); },
+    interactives:[
+      {x:128,y:205,radius:38,label:"Golpear puerta",action(){setThought("Golpeé dos veces. El sonido quedó corto en el pasillo.");}},
+      {x:680,y:334,radius:58,label:"Bajar por escalera",action(){transition("street",{x:395,y:445});}}
+    ]
+  };
+
+  scenes.street={
+    tag:"CAPÍTULO 1 · BLACKLAND",
+    weight:0,
+    objective:()=> flags.checkedContacts ? "Volver al edificio y subir a la terraza." : (flags.sawKiosk ? "Revisar el celular en la calle." : "Revisar el kiosco abierto."),
+    isWalkable:()=>true,
+    draw(){
+      drawStreetBase();
+      rect(70,48,160,155,"#111","#252525");
+      rect(94,82,112,55,"#181818","#303030");
+      rect(118,135,56,44,"#0a0a0a","#333");
+      textSmall("EDIFICIO",104,75);
+      rect(520,84,160,110,"#151515","#303030");
+      rect(540,110,116,40,"#0d0d0d","#252525");
+      rect(560,158,38,38,"#1d1715","#3a302b");
+      textSmall("KIOSCO",560,105);
+      for(let i=0;i<5;i++) rect(58+i*140,280,75,40,"#101010","#232323");
+      drawGrid();
+    },
+    onEnter(){ setThought(flags.sawKiosk ? "El silencio pesa más afuera." : "La calle está quieta. A media cuadra, el kiosco tiene la persiana levantada."); },
+    interactives:[
+      {x:580,y:170,radius:58,label:"Entrar al kiosco",hidden:()=>flags.sawKiosk,action(){
+        flags.sawKiosk=true;
+        showModal(
+`Está abierto.
+
+No hay vendedor. No hay clientes. No hay señales de robo.
+
+Las heladeras están apagadas. Los productos siguen ordenados. La caja está cerrada.
+
+Nadie dejó esto así por descuido.`,
+        ()=>{ addClue("Kiosco abierto","El kiosco estaba abierto y vacío. No había desorden."); setThought("No es solo el edificio."); });
+      }},
+      {x:395,y:350,radius:74,label:"Revisar celular",hidden:()=>!flags.sawKiosk||flags.checkedContacts,action(){
+        flags.checkedContacts=true;
+        showModal(
+`Intenté llamar.
+
+Nada.
+
+Mandé mensajes. Ninguno llegó.
+
+Abrí redes. No había publicaciones nuevas. Nadie había respondido. La última actividad de todos quedó detenida anoche.
+
+Blackland está entera en silencio.`,
+        ()=>{ addClue("Redes detenidas","No hay respuestas ni actividad nueva desde anoche."); setThought("Quizá desde arriba entre señal."); });
+      }},
+      {x:150,y:120,radius:64,label:"Volver al edificio",hidden:()=>!flags.checkedContacts,action(){transition("rooftop",{x:395,y:445});}}
+    ]
+  };
+
+  scenes.rooftop={
+    tag:"CAPÍTULO 1 · TERRAZA",
+    weight:0,
+    objective:()=> flags.sawAntenna ? "Bajar y avanzar hacia la antena." : "Buscar señal desde la terraza.",
+    isWalkable:(x,y)=>x>78&&x<712&&y>78&&y<475,
+    draw(){
+      rect(0,0,790,555,"#050505");
+      rect(78,78,634,397,"#101010","#303030");
+      rect(116,112,122,76,"#151515","#2d2d2d");
+      rect(492,110,142,92,"#151515","#2d2d2d");
+      rect(360,380,76,64,"#171717","#303030");
+      for(let i=0;i<9;i++){ rect(98+i*72,78,30,8,"#1f1f1f"); rect(98+i*72,467,30,8,"#1f1f1f");}
+      for(let i=0;i<15;i++){ rect(20+i*55,18,28,40+(i%4)*10,"#0c0c0c","#141414");}
+      line(664,42,696,42,"#4b4b4b"); line(680,42,680,12,"#4b4b4b");
+      line(680,18,666,34,"#4b4b4b"); line(680,18,694,34,"#4b4b4b");
+      textSmall("ANTENA",650,62);
+      drawGrid();
+    },
+    onEnter(){ setThought("Subí para buscar una barra de señal."); },
+    interactives:[
+      {x:395,y:165,radius:74,label:"Buscar señal",hidden:()=>flags.rooftopSignal,action(){
+        flags.rooftopSignal=true;
+        setThought("Nada. Desde acá debería tener señal.");
+        addClue("Sin señal en altura","La falta de señal no depende del edificio ni de la cuadra.");
+      }},
+      {x:680,y:44,radius:72,label:"Observar antena",hidden:()=>!flags.rooftopSignal||flags.sawAntenna,action(){
+        flags.sawAntenna=true;
+        showModal(
+`La antena de comunicaciones está apagada.
+
+No hay luces de baliza. No hay parpadeo. No hay movimiento alrededor.
+
+Si llego hasta ahí, tal vez pueda saber si el corte viene de la red.`,
+        ()=>{ addClue("Antena visible","La antena de comunicaciones está apagada."); setThought("Tengo que llegar hasta ahí."); });
+      }},
+      {x:398,y:414,radius:64,label:"Bajar a la calle",hidden:()=>!flags.sawAntenna,action(){transition("blackout",{x:72,y:445});}}
+    ]
+  };
+
+  scenes.blackout={
+    tag:"CAPÍTULO 1 · ZONA DE APAGONES",
+    weight:1,
+    objective:()=> flags.foundFinalAccess ? "Avanzar hacia el perímetro de comunicaciones." : "Atravesar la zona de apagones y buscar una ruta hacia la antena.",
+    isWalkable:(x,y)=> !(x<130&&y<185) && !(x>560&&y<210) && !(x>260&&x<455&&y<126) && !(x>615&&y>355),
+    draw(){
+      rect(0,0,790,555,"#050505");
+      rect(0,190,790,124,"#0b0b0b","#151515");
+      rect(190,0,78,555,"#0a0a0a","#151515");
+      rect(458,0,80,555,"#0b0b0b","#151515");
+      rect(0,314,790,45,"#141414");
+      rect(0,148,790,42,"#121212");
+      rect(0,0,130,185,"#101010","#202020"); rect(260,0,195,126,"#111","#222"); rect(560,0,230,210,"#0f0f0f","#202020"); rect(615,355,175,200,"#101010","#222");
+      drawCar(320,244,0); drawCar(110,265,Math.PI/2); drawCar(550,320,0);
+      rect(492,154,46,46,"#151515","#3a3a3a"); rect(500,163,28,22,"#090909","#2a2a2a");
+      rect(48,398,92,70,"#151515","#2b2b2b"); rect(75,430,36,38,"#0b0b0b","#333");
+      line(220,315,300,382,"#333",3); line(222,317,530,202,"#222"); line(222,317,120,120,"#222");
+      rect(642,242,48,40,"#141414","#373737");
+      rect(590,48,116,76,"#121212","#242424");
+      ctx.fillStyle="#2e2b28"; for(let i=0;i<6;i++) ctx.fillRect(606+i*14,80+(i%2)*4,22,3);
+      for(let x=0;x<790;x+=74) rect(x+20,248,28,4,"#25231f");
+      drawGrid();
+    },
+    onEnter(){
+      if(!flags.enteredBlackout){ flags.enteredBlackout=true; addClue("Zona de apagones","Algunos sectores parecen haberse apagado antes que otros.");}
+      setThought("Este sector está más oscuro. No solo sin luz. Desconectado.");
+    },
+    interactives:[
+      {x:516,y:176,radius:52,label:"Examinar transformador",action(){
+        flags.foundMaintenance=true;
+        showModal(
+`El transformador está abierto.
+
+No hay marcas de explosión. No hay olor a quemado. Los cables están acomodados como si alguien hubiera trabajado con tiempo.
+
+No parece una falla. Parece una desconexión.`,
+        ()=>{addClue("Transformador abierto","No hay señales de explosión. Los cables fueron desconectados.");checkBlackout();});
+      }},
+      {x:320,y:244,radius:46,label:"Examinar auto",action(){
+        showModal(
+`El auto quedó detenido en medio de la calle.
+
+La llave está puesta. El cinturón del conductor está abrochado.
+
+No hay conductor.`,
+        ()=>{addClue("Auto detenido","Vehículo detenido sin conductor. La llave seguía puesta.");checkBlackout();});
+      }},
+      {x:94,y:444,radius:54,label:"Entrar al local",action(){
+        showModal(
+`El local está abierto.
+
+Hay una taza sobre el mostrador. El café está seco en el borde. La caja no fue tocada.
+
+Todo quedó interrumpido en una acción incompleta.`,
+        ()=>{addClue("Acción incompleta","El local conserva una escena detenida, sin saqueo ni violencia.");checkBlackout();});
+      }},
+      {x:668,y:262,radius:52,label:"Examinar cabina técnica",action(){
+        flags.foundMap=true;
+        showModal(
+`La cabina está cerrada, pero el vidrio está partido.
+
+Adentro hay un plano de sectores eléctricos de Blackland. Varias zonas están marcadas con círculos.
+
+No están marcadas como fallas. Están numeradas.`,
+        ()=>{addClue("Plano numerado","Zonas de apagón marcadas en secuencia, no como fallas aisladas.");checkBlackout();});
+      }},
+      {x:612,y:86,radius:50,label:"Examinar pared",action(){
+        flags.foundPattern=true;
+        showModal(
+`En la pared hay marcas hechas con carbonilla.
+
+No forman palabras. Parecen intentos de contar intervalos.
+
+Algunas líneas están tachadas. Otras se repiten siempre con la misma distancia.`,
+        ()=>{addClue("Intervalos","Marcas repetidas en una pared. Parecen medir una secuencia.");checkBlackout();});
+      }},
+      {x:265,y:355,radius:50,label:"Examinar poste caído",action(){
+        showModal(
+`El poste cayó hacia la calle.
+
+Los cables no están arrancados. Están cortados con precisión.
+
+La caída parece posterior al corte.`,
+        ()=>{addClue("Poste caído","Los cables fueron cortados, no arrancados.");checkBlackout();});
+      }},
+      {x:748,y:276,radius:70,label:"Avanzar hacia la antena",hidden:()=>!flags.foundFinalAccess,action(){transition("antennaGate",{x:72,y:278});}}
+    ]
+  };
+  function checkBlackout(){
+    if([flags.foundMaintenance,flags.foundMap,flags.foundPattern].filter(Boolean).length>=2 && !flags.foundFinalAccess){
+      flags.foundFinalAccess=true;
+      triggerGlitch("blackoutPattern",360,true);
+      showModal(
+`Hay una relación entre los puntos marcados.
+
+No alcanza para entenderla, pero alcanza para seguir.
+
+La antena ya no parece solo un destino técnico.`,
+      ()=>setThought("Tengo que llegar a la antena."));
+    } else setThought("Todavía falta una pieza.");
+  }
+
+  scenes.antennaGate={
+    tag:"CAPÍTULO 1 · PERÍMETRO DE COMUNICACIONES",
+    weight:1,
+    objective:()=> flags.foundStation ? "Entrar al edificio de control." : "Investigar el perímetro de la antena.",
+    isWalkable:(x,y)=> !(x>445&&x<725&&y>80&&y<330),
+    draw(){
+      rect(0,0,790,555,"#050505");
+      rect(0,220,790,108,"#0b0b0b","#151515");
+      rect(120,0,84,555,"#0a0a0a","#151515");
+      ctx.strokeStyle="#242424";
+      for(let x=330;x<760;x+=18){line(x,56,x,400,"#242424");}
+      ctx.strokeRect(330.5,56.5,430,344);
+      rect(445,80,280,250,"#111","#282828");
+      rect(490,138,82,54,"#080808","#303030"); rect(604,132,64,118,"#151515","#333");
+      textSmall("CONTROL",512,124);
+      line(372,76,414,315,"#555"); line(414,76,372,315,"#555"); line(372,315,414,315,"#555");
+      for(let y=105;y<300;y+=36){line(378,y,408,y+20,"#555");line(408,y,378,y+20,"#555");}
+      rect(262,242,62,58,"#121212","#292929");
+      rect(322,356,86,30,"#141414","#303030"); textSmall("B-17",348,375);
+      drawGrid();
+    },
+    onEnter(){ setThought("La antena está apagada. El perímetro también."); addClue("Perímetro","No hay luces de seguridad ni actividad técnica alrededor de la antena."); },
+    interactives:[
+      {x:294,y:270,radius:52,label:"Examinar garita",action(){
+        showModal(
+`La garita está vacía.
+
+Hay un registro de entrada sobre la mesa. Las últimas firmas pertenecen a la noche anterior.
+
+Después de las 03:12 no hay más nombres.`,
+        ()=>addClue("Registro de entrada","El último registro del perímetro se detiene a las 03:12."));
+      }},
+      {x:360,y:372,radius:48,label:"Examinar cartel",action(){
+        showModal(
+`El cartel indica el código del complejo: B-17.
+
+Debajo hay una placa más antigua, casi borrada.
+
+No nombra a la antena como estación de comunicaciones. La llama estación de continuidad.`,
+        ()=>addClue("B-17","La antena figura en una placa antigua como estación de continuidad."));
+      }},
+      {x:608,y:248,radius:58,label:"Entrar al edificio",action(){flags.foundStation=true;transition("controlRoom",{x:126,y:315});}}
+    ]
+  };
+
+  scenes.controlRoom={
+    tag:"CAPÍTULO 1 · EDIFICIO DE CONTROL",
+    weight:1,
+    objective:()=> (!flags.foundAudio||!flags.foundClock) ? "Revisar la sala de control." : (!flags.foundAntennaCore ? "Abrir el núcleo de estación." : "Seguir el acceso inferior."),
+    isWalkable:(x,y)=>x>55&&x<735&&y>75&&y<465,
+    draw(){
+      rect(0,0,790,555,"#050505"); rect(55,75,680,390,"#101010","#2b2b2b");
+      rect(85,112,225,100,"#151515","#303030"); rect(340,112,320,100,"#151515","#303030");
+      rect(92,270,135,84,"#0c0c0c","#282828"); rect(260,270,190,84,"#141414","#303030"); rect(500,264,160,104,"#111","#2c2c2c");
+      for(let i=0;i<8;i++) rect(368+i*30,146,12,24,"#060606","#222");
+      for(let i=0;i<7;i++) rect(286+i*20,300,8,18,"#252018");
+      rect(642,400,66,44,"#0c0c0c","#333"); textSmall("NÚCLEO",642,392);
+      drawGrid();
+    },
+    onEnter(){ setThought("Acá no hay polvo suficiente para un abandono largo."); },
+    interactives:[
+      {x:180,y:160,radius:58,label:"Revisar consola",action(){
+        flags.foundAudio=true;
+        showModal(
+`La consola no tiene energía.
+
+En una bandeja lateral hay una cinta rotulada: TURNO 03:00 / B-17.
+
+La transcripción parcial está impresa debajo.
+
+“No es falta de energía. Los sistemas responden, pero no obedecen.”`,
+        ()=>{addClue("Transcripción B-17","Los sistemas respondían, pero no obedecían.");checkControl();});
+      }},
+      {x:382,y:305,radius:54,label:"Revisar panel",action(){
+        flags.foundClock=true;
+        showModal(
+`El panel conserva indicadores mecánicos.
+
+Todas las agujas se detuvieron en la misma posición.
+
+03:12.
+
+No es la hora de un corte. Es la hora de una sincronización.`,
+        ()=>{addClue("03:12","Varios registros e instrumentos se detienen en la misma hora.");checkControl();});
+      }},
+      {x:676,y:423,radius:54,label:"Abrir núcleo",hidden:()=>!flags.foundAudio||!flags.foundClock||flags.foundAntennaCore,action(){
+        flags.foundAntennaCore=true;
+        triggerGlitch("coreOpen",450,true);
+        showModal(
+`El núcleo no está cerrado.
+
+Adentro no hay transmisores quemados ni cables destruidos.
+
+Hay una matriz de rutas. Cada línea lleva a un sector distinto de Blackland.
+
+No transmite señales hacia afuera. Recibe señales desde adentro.`,
+        ()=>{addClue("Matriz interna","La estación no solo comunica hacia afuera. Conecta sectores internos de Blackland.");setThought("La antena no era el borde. Era un punto de entrada.");});
+      }},
+      {x:704,y:424,radius:58,label:"Bajar por acceso inferior",hidden:()=>!flags.foundAntennaCore,action(){transition("undergrid",{x:100,y:275});}}
+    ]
+  };
+  function checkControl(){ if(flags.foundAudio&&flags.foundClock) setThought("Todo vuelve a la misma hora."); else setThought("Hay que revisar el resto de la sala."); }
+
+  scenes.undergrid={
+    tag:"CAPÍTULO 1 · SUBSUELO TÉCNICO",
+    weight:2,
+    objective:()=>flags.finalReady ? "Llegar al primer núcleo de Blackland." : "Seguir la red inferior.",
+    isWalkable:(x,y)=>y>112&&y<430,
+    draw(){
+      rect(0,0,790,555,"#040404"); rect(0,220,790,94,"#0b0b0b","#171717");
+      rect(165,112,76,318,"#090909","#151515"); rect(412,112,76,318,"#090909","#151515"); rect(640,112,76,318,"#090909","#151515");
+      line(0,212,790,212,"#282828",5); line(0,320,790,320,"#282828",5);
+      rect(186,250,38,38,"#151515","#333"); rect(432,250,38,38,"#151515","#333"); rect(660,250,38,38,"#151515","#333");
+      textSmall("SECTOR 4",160,200); textSmall("SECTOR 9",410,200); textSmall("CENTRO",646,200);
+      drawGrid();
+    },
+    onEnter(){ setThought("La red inferior sigue activa de algún modo. No hay energía, pero hay orden."); addClue("Red inferior","Bajo la ciudad hay una red de conexiones entre sectores."); },
+    interactives:[
+      {x:205,y:270,radius:48,label:"Examinar nodo 4",action(){showModal(`Nodo 4.\n\nEl indicador mecánico marca: “presencia retirada”.\n\nLa frase está impresa como un estado operativo, no como una alarma.`,()=>addClue("Presencia retirada","Un nodo describe la ausencia de personas como estado operativo."));}},
+      {x:452,y:270,radius:48,label:"Examinar nodo 9",action(){showModal(`Nodo 9.\n\nHay una lista de sectores y una columna final.\n\nLa columna no dice “falló”. Dice “cedió”.`,()=>addClue("Sectores cedidos","Los sectores no figuran como fallados, sino como cedidos."));}},
+      {x:678,y:270,radius:54,label:"Abrir nodo central",action(){
+        flags.finalReady=true;
+        showModal(`El nodo central se abre sin resistencia.\n\nNo hay contraseña. No hay bloqueo.\n\nLa ciudad no estaba protegiendo esta entrada.`,()=>setThought("No encontré una salida. Encontré el centro."));
+      }},
+      {x:740,y:270,radius:62,label:"Entrar al núcleo",hidden:()=>!flags.finalReady,action(){transition("core",{x:96,y:285});}}
+    ]
+  };
+
+  scenes.core={
+    tag:"CAPÍTULO 1 · PRIMER NÚCLEO",
+    weight:2,
+    objective:()=> "Reconstruir el primer patrón.",
+    isWalkable:(x,y)=>x>48&&x<742&&y>70&&y<485,
+    draw(){
+      rect(0,0,790,555,"#030303"); rect(48,70,694,415,"#0a0a0a","#202020");
+      ctx.strokeStyle="#2a2824";
+      for(let r=52;r<215;r+=26){ctx.beginPath();ctx.arc(395,278,r,0,Math.PI*2);ctx.stroke();}
+      for(let i=0;i<16;i++){const a=i*Math.PI*2/16;line(395+Math.cos(a)*55,278+Math.sin(a)*55,395+Math.cos(a)*210,278+Math.sin(a)*210,"#2a2824");}
+      rect(342,225,106,106,"#111","#383838"); rect(368,252,50,50,"#050505","#2d2d2d");
+      textSmall("BLACKLAND",352,220);
+      drawGrid();
+    },
+    onEnter(){ setThought("Todo lo que encontré vuelve a este lugar."); },
+    interactives:[
+      {x:395,y:278,radius:74,label:"Reconstruir patrón",action(){showChapterOneClose();}}
+    ]
+  };
+
+  function showChapterOneClose(){
+    playStringCue("chapter");
+    const text =
+`CAPÍTULO 1 · CIERRE
+
+Los registros no describen una explosión, ni un accidente, ni una evacuación.
+
+Describen una ciudad que fue perdiendo respuesta por sectores.
+
+Primero la comunicación. Después la energía. Después el movimiento. Después la presencia.
+
+La antena no era el borde de Blackland.
+
+Era una entrada.`;
+    showModal(text,()=>{
+      addClue("Cierre del primer patrón","Blackland no parece destruida. Parece organizada alrededor de una pérdida progresiva de respuesta.");
+      transition("factoryGate",{x:86,y:278});
+    });
+  }
+
+  // CAPÍTULO 2
+  scenes.factoryGate={
+    tag:"CAPÍTULO 2 · DISTRITO FABRIL",
+    weight:2,
+    objective:()=>flags.factoryAccess ? "Entrar a la fábrica central." : "Investigar la entrada del distrito fabril.",
+    isWalkable:(x,y)=>!(x>455&&x<760&&y>70&&y<395)&&!(x<160&&y<160),
+    draw(){
+      rect(0,0,790,555,"#040404"); rect(0,222,790,100,"#0b0b0b","#151515"); rect(158,0,80,555,"#090909","#151515");
+      rect(0,0,160,160,"#101010","#202020"); rect(455,70,305,325,"#111","#292929");
+      rect(490,125,94,64,"#151515","#323232"); rect(625,126,74,126,"#0b0b0b","#303030"); textSmall("FÁBRICA CENTRAL",488,110);
+      line(0,360,790,360,"#2a2a2a",1); line(0,390,790,390,"#2a2a2a",1);
+      for(let x=0;x<790;x+=34) rect(x,354,8,43,"#181818");
+      for(let x=376;x<455;x+=12) line(x,158,x,368,"#343434");
+      rect(366,158,88,210,"rgba(20,20,20,.25)","#333");
+      rect(646,40,28,88,"#141414","#303030"); rect(682,30,22,78,"#141414","#303030");
+      ctx.fillStyle="rgba(100,100,100,.08)"; ctx.fillRect(640,18,90,16); ctx.fillRect(656,8,58,10);
+      for(let i=0;i<9;i++) rect(265+i*18,86+(i%3)*14,10,46,"rgba(35,32,29,.55)");
+      drawGrid();
+    },
+    onEnter(){ setThought("La zona fabril no está abandonada. Está detenida."); },
+    interactives:[
+      {x:402,y:265,radius:60,label:"Examinar portón",action(){showModal(`El portón está cerrado desde adentro.\n\nLa cadena no está rota. No hay intento de fuga.\n\nDel otro lado, las vías cruzan el patio principal y entran directo a la fábrica.`,()=>addClue("Portón fabril","La fábrica quedó cerrada desde adentro. No hay señales de escape."));}},
+      {x:662,y:72,radius:60,label:"Mirar chimeneas",action(){
+        triggerGlitch("chimneys",280);
+        showModal(`El humo no sube.\n\nQuedó extendido sobre la boca de las chimeneas como una mancha fija.\n\nNo se disipa. No avanza.\n\nParece una imagen sostenida demasiado tiempo.`,()=>addClue("Humo detenido","El humo sobre las chimeneas conserva forma, pero no movimiento."));
+      }},
+      {x:300,y:376,radius:56,label:"Examinar vías",action(){
+        flags.factoryAccess=true;
+        showModal(`Las vías están frías.\n\nHay marcas recientes sobre el metal. Un carro de carga fue movido después del corte principal.\n\nAlguien o algo cruzó hacia la fábrica cuando la ciudad ya estaba apagada.`,()=>{addClue("Movimiento posterior","Las vías muestran uso después del apagón principal.");setThought("Hay una entrada lateral junto a las vías.");});
+      }},
+      {x:445,y:378,radius:66,label:"Entrar por acceso lateral",hidden:()=>!flags.factoryAccess,action(){transition("factoryFloor",{x:98,y:305});}}
+    ]
+  };
+
+  scenes.factoryFloor={
+    tag:"CAPÍTULO 2 · FÁBRICA CENTRAL",
+    weight:3,
+    objective:()=>flags.productionLine&&flags.workerBoard ? "Subir a la sala de control fabril." : "Revisar la planta de producción.",
+    isWalkable:(x,y)=>x>45&&x<745&&y>70&&y<465,
+    draw(){
+      rect(0,0,790,555,"#030303"); rect(45,70,700,395,"#0d0d0d","#272727");
+      for(let y of [150,245,340]){ rect(82,y,585,36,"#141414","#303030"); for(let x=96;x<650;x+=38) rect(x,y+8,22,18,"#090909","#252525");}
+      for(let i=0;i<5;i++){rect(115+i*120,96,66,46,"#151515","#303030");rect(123+i*120,104,18,18,"#080808","#222");}
+      rect(642,382,62,60,"#111","#333"); textSmall("CONTROL",642,374);
+      ctx.fillStyle="rgba(65,55,45,.05)"; for(let i=0;i<34;i++) ctx.fillRect(55+(i*37)%670,90+(i*61)%350,32,2);
+      drawGrid();
+    },
+    onEnter(){ setThought("Las máquinas quedaron en posición de trabajo."); },
+    interactives:[
+      {x:255,y:262,radius:60,label:"Examinar línea",action(){
+        flags.productionLine=true;
+        showModal(`La línea de producción está cargada.\n\nPiezas a medio ensamblar. Moldes abiertos. Cintas detenidas en ángulos precisos.\n\nNo hay error mecánico visible.\n\nLa fábrica no se apagó durante una falla. Se detuvo durante una orden.`,()=>{addClue("Producción detenida","Las líneas se detuvieron con precisión, no por accidente.");checkFactory();});
+      }},
+      {x:155,y:120,radius:56,label:"Revisar tablero",action(){
+        flags.workerBoard=true;
+        triggerGlitch("workerBoard",300);
+        showModal(`El tablero de turnos conserva los nombres del personal.\n\nCada nombre tiene una marca al lado.\n\nNo dice ausente. No dice retirado.\n\nDice integrado.`,()=>{addClue("Turnos integrados","El tablero fabril registra al personal como integrado.");checkFactory();});
+      }},
+      {x:675,y:410,radius:62,label:"Subir a control",hidden:()=>!flags.productionLine||!flags.workerBoard,action(){transition("factoryControl",{x:110,y:315});}}
+    ]
+  };
+  function checkFactory(){ if(flags.productionLine&&flags.workerBoard) setThought("La fábrica no perdió a sus trabajadores. Los registró de otra manera."); else setThought("Esto no alcanza todavía."); }
+
+  scenes.factoryControl={
+    tag:"CAPÍTULO 2 · CONTROL FABRIL",
+    weight:3,
+    objective:()=>flags.archiveRoute ? "Salir hacia el archivo municipal." : "Revisar la sala de control.",
+    isWalkable:(x,y)=>x>60&&x<730&&y>80&&y<455,
+    draw(){
+      rect(0,0,790,555,"#030303"); rect(60,80,670,375,"#101010","#2b2b2b");
+      rect(96,122,280,96,"#151515","#303030"); rect(410,122,248,96,"#151515","#303030");
+      rect(118,282,145,92,"#0b0b0b","#2b2b2b"); rect(320,280,128,94,"#111","#303030"); rect(535,270,92,124,"#141414","#333");
+      rect(100,124,268,86,"#0a0a0a","#252525");
+      line(126,184,190,152,"#4a4239"); line(190,152,252,172,"#4a4239"); line(252,172,336,138,"#4a4239");
+      drawGrid();
+    },
+    onEnter(){ setThought("Desde acá se controlaba más que una línea de producción."); },
+    interactives:[
+      {x:235,y:166,radius:64,label:"Examinar mapa mural",action(){
+        flags.archiveRoute=true;
+        showModal(`El mapa no muestra zonas industriales.\n\nMuestra Blackland completa.\n\nLos barrios están conectados por rutas internas que no aparecen en los planos públicos.\n\nUna línea va desde la fábrica hasta el archivo municipal.`,()=>{addClue("Ruta al archivo","La fábrica tiene conexión directa con el archivo municipal.");setThought("El archivo puede tener el plano completo.");});
+      }},
+      {x:580,y:330,radius:60,label:"Leer terminal impresa",action(){showModal(`La impresora mecánica dejó una última línea.\n\n“Cuando la producción se detiene, la ciudad conserva la forma.”`,()=>addClue("Última línea fabril","La ciudad conserva forma cuando la producción se detiene."));}},
+      {x:708,y:430,radius:62,label:"Salir hacia archivo",hidden:()=>!flags.archiveRoute,action(){transition("archiveExterior",{x:92,y:285});}}
+    ]
+  };
+
+  // CAPÍTULO 3
+  scenes.archiveExterior={
+    tag:"CAPÍTULO 3 · ARCHIVO MUNICIPAL",
+    weight:3,
+    objective:()=> "Entrar al archivo municipal.",
+    isWalkable:()=>true,
+    draw(){
+      rect(0,0,790,555,"#040404"); rect(0,220,790,96,"#0b0b0b","#151515");
+      rect(415,80,275,305,"#111","#292929"); rect(462,130,178,74,"#151515","#303030"); rect(510,265,66,120,"#0b0b0b","#333");
+      textSmall("ARCHIVO MUNICIPAL",462,116);
+      rect(110,115,170,190,"#0f0f0f","#202020"); rect(135,160,118,46,"#151515","#2b2b2b");
+      for(let x=305;x<415;x+=20) for(let y=125;y<385;y+=20) rect(x,y,18,18,"#0b0b0b","#101010");
+      drawGrid();
+    },
+    onEnter(){ setThought("El archivo no está apagado como el resto. Está cerrado como si todavía importara."); },
+    interactives:[{x:542,y:330,radius:64,label:"Entrar",action(){transition("archiveHall",{x:112,y:305});}}]
+  };
+
+  scenes.archiveHall={
+    tag:"CAPÍTULO 3 · SALA PRINCIPAL",
+    weight:4,
+    objective:()=> flags.archiveIndex&&flags.archivePlan&&flags.archivePeople ? "Abrir la sala sellada." : "Revisar los archivos.",
+    isWalkable:(x,y)=>x>40&&x<750&&y>58&&y<480,
+    draw(){
+      rect(0,0,790,555,"#030303"); rect(40,58,710,422,"#0e0e0e","#292929");
+      for(let y of [96,184,272,360]){ rect(82,y,560,40,"#141414","#2c2c2c"); for(let x=94;x<630;x+=18) rect(x,y+7,8,26,"#1f1a16");}
+      rect(665,225,58,130,"#0b0b0b","#333"); textSmall("SALA SELLADA",626,214);
+      ctx.fillStyle="rgba(90,80,70,.035)"; ctx.fillRect(88,104,560,38); ctx.fillRect(74,178,560,38);
+      drawGrid();
+    },
+    onEnter(){ setThought("El archivo conserva demasiadas versiones de la misma ciudad."); },
+    interactives:[
+      {x:190,y:116,radius:52,label:"Revisar índice",action(){flags.archiveIndex=true;showModal(`El índice municipal no está ordenado por fecha.\n\nEstá ordenado por estado.\n\nEncendida.\nParcial.\nInterrumpida.\nIntegrada.\nCompleta.`,()=>{addClue("Índice por estado","El archivo clasifica Blackland por estados, no por períodos.");checkArchive();});}},
+      {x:365,y:292,radius:52,label:"Revisar planos",action(){flags.archivePlan=true;triggerGlitch("archivePlan",320);showModal(`Hay planos de Blackland superpuestos.\n\nAlgunos muestran calles que nunca vi. Otros eliminan barrios enteros.\n\nEn todos, la antena, la fábrica y el archivo ocupan el mismo triángulo.`,()=>{addClue("Triángulo central","Antena, fábrica y archivo se repiten como estructura fija en todos los planos.");checkArchive();});}},
+      {x:530,y:382,radius:52,label:"Revisar registros civiles",action(){flags.archivePeople=true;showModal(`Los registros civiles están incompletos.\n\nNo faltan nombres.\n\nFaltan salidas.\n\nNacimiento. Trabajo. Sector. Integración.\n\nDespués, nada.`,()=>{addClue("Registros sin salida","Los registros personales no terminan en muerte ni traslado. Terminan en integración.");checkArchive();});}},
+      {x:694,y:292,radius:64,label:"Abrir sala sellada",hidden:()=>!flags.archiveIndex||!flags.archivePlan||!flags.archivePeople,action(){transition("sealedRoom",{x:100,y:285});}}
+    ]
+  };
+  function checkArchive(){ if(flags.archiveIndex&&flags.archivePlan&&flags.archivePeople) setThought("Blackland no registraba habitantes. Registraba funciones."); else setThought("Cada archivo corrige al anterior."); }
+
+  scenes.sealedRoom={
+    tag:"CAPÍTULO 3 · SALA SELLADA",
+    weight:4,
+    objective:()=> "Leer el registro central.",
+    isWalkable:(x,y)=>x>75&&x<715&&y>90&&y<450,
+    draw(){
+      rect(0,0,790,555,"#020202"); rect(75,90,640,360,"#0a0a0a","#252525");
+      rect(315,195,170,135,"#111","#383838"); rect(344,228,110,72,"#050505","#2d2d2d");
+      for(let i=0;i<9;i++) line(400,262,140+i*65,125+(i%4)*75,"#302d28");
+      for(let i=0;i<20;i++) rect(125+(i*37)%540,125+(i*71)%290,16,16,"rgba(40,36,32,.45)");
+      drawGrid();
+    },
+    onEnter(){ setThought("La sala no tiene ventanas. No tiene polvo. No tiene cerradura del lado de afuera."); },
+    interactives:[
+      {x:400,y:262,radius:72,label:"Leer registro central",action(){
+        playStringCue("chapter");
+        showModal(
+`REGISTRO CENTRAL
+
+Blackland no fue diseñada solo como ciudad industrial.
+
+La red inferior, la fábrica, la antena y el archivo forman una estructura única.
+
+El registro no explica qué pasó.
+
+Explica para qué estaba preparada la ciudad.`,
+        ()=>{addClue("Registro central","Blackland estaba preparada para un estado final, no para una emergencia.");transition("residenceBlock",{x:92,y:305});});
+      }}
+    ]
+  };
+
+  // CAPÍTULO 4
+  scenes.residenceBlock={
+    tag:"CAPÍTULO 4 · BARRIO HABITACIONAL",
+    weight:4,
+    objective:()=> flags.residenceAccess ? "Entrar al bloque de viviendas." : "Investigar el barrio habitacional.",
+    isWalkable:(x,y)=>!(x>470&&x<750&&y>70&&y<410)&&!(x<160&&y<190),
+    draw(){
+      rect(0,0,790,555,"#030303"); rect(0,235,790,100,"#0b0b0b","#151515"); rect(0,0,160,190,"#0f0f0f","#202020");
+      rect(470,70,280,340,"#111","#292929"); 
+      for(let r=0;r<5;r++) for(let c=0;c<4;c++) rect(500+c*52,105+r*48,24,22,"#080808","#222");
+      rect(594,326,58,84,"#0a0a0a","#333");
+      textSmall("BLOQUE 12",560,94);
+      drawCar(255,292,0); drawCar(365,250,Math.PI/2);
+      rect(250,370,140,72,"#101010","#242424"); textSmall("ESCUELA",288,364);
+      drawGrid();
+    },
+    onEnter(){ setThought("Este barrio debería tener restos de vida cotidiana. Tiene orden."); },
+    interactives:[
+      {x:255,y:292,radius:52,label:"Examinar autos",action(){
+        showModal(`Los autos están estacionados correctamente.\n\nNo hay puertas abiertas. No hay ventanas rotas.\n\nParece un barrio después de una madrugada normal, salvo por la ausencia completa.`,()=>addClue("Barrio ordenado","El barrio habitacional no muestra pánico ni evacuación."));
+      }},
+      {x:310,y:405,radius:58,label:"Revisar escuela",action(){
+        flags.schoolLog=true;
+        triggerGlitch("school",300);
+        showModal(`La escuela está cerrada.\n\nEn la cartelera exterior hay una lista de asistencia para el día siguiente.\n\nTodos los nombres están impresos.\n\nAl lado de cada nombre aparece la misma marca: presente en estructura.`,()=>{addClue("Presente en estructura","La asistencia escolar usa una categoría incompatible con la presencia física."); flags.residenceAccess=true;});
+      }},
+      {x:625,y:370,radius:64,label:"Entrar al bloque",hidden:()=>!flags.residenceAccess,action(){transition("residenceInterior",{x:112,y:300});}}
+    ]
+  };
+
+  scenes.residenceInterior={
+    tag:"CAPÍTULO 4 · BLOQUE 12",
+    weight:5,
+    objective:()=> flags.apartmentRows&&flags.hospitalLog ? "Salir hacia el hospital obrero." : "Revisar el interior del bloque.",
+    isWalkable:(x,y)=>x>58&&x<730&&y>96&&y<465,
+    draw(){
+      rect(0,0,790,555,"#020202"); rect(58,96,672,369,"#0e0e0e","#292929");
+      for(let i=0;i<6;i++){rect(95+i*100,130,60,95,"#141414","#2b2b2b");rect(102+i*100,145,10,10,"#282828");}
+      for(let i=0;i<5;i++){rect(120+i*115,280,70,104,"#101010","#282828");}
+      rect(656,390,42,58,"#0a0a0a","#333"); textSmall("SALIDA",648,382);
+      drawGrid();
+    },
+    onEnter(){ setThought("Cada departamento conserva una escena completa. Ninguna parece abandonada."); },
+    interactives:[
+      {x:130,y:175,radius:50,label:"Revisar departamento",action(){
+        flags.apartmentRows=true;
+        showModal(`Mesa servida.\n\nDos platos. Una silla corrida. Un vaso a medio llenar.\n\nLa escena no está congelada por violencia. Está detenida por interrupción.`,()=>{addClue("Departamentos detenidos","Las viviendas conservan acciones incompletas sin señales de huida.");});
+      }},
+      {x:380,y:330,radius:56,label:"Revisar registro del bloque",action(){
+        flags.hospitalLog=true;
+        showModal(`En la administración hay una carpeta por unidad.\n\nCada residente tiene sector asignado.\n\nVivienda. Trabajo. Consumo. Respuesta.\n\nNo son datos sociales. Son parámetros.`,()=>{addClue("Parámetros de residentes","Los residentes eran registrados como partes medibles del sistema.");});
+      }},
+      {x:680,y:420,radius:62,label:"Salir hacia hospital",hidden:()=>!flags.apartmentRows||!flags.hospitalLog,action(){playStringCue("chapter"); transition("schoolHospital",{x:90,y:300});}}
+    ]
+  };
+
+  scenes.schoolHospital={
+    tag:"CAPÍTULO 4 · HOSPITAL OBRERO",
+    weight:5,
+    objective:()=> "Revisar el hospital y avanzar hacia la estación.",
+    isWalkable:(x,y)=>!(x>420&&x<730&&y>70&&y<420),
+    draw(){
+      rect(0,0,790,555,"#030303"); rect(0,225,790,102,"#0b0b0b","#151515");
+      rect(420,70,310,350,"#111","#292929"); rect(470,118,205,70,"#151515","#303030"); rect(545,300,64,120,"#0a0a0a","#333");
+      textSmall("HOSPITAL OBRERO",470,105);
+      rect(135,128,130,95,"#0f0f0f","#202020"); textSmall("GUARDIA",170,120);
+      drawGrid();
+    },
+    onEnter(){ setThought("El hospital no tiene signos de emergencia. Eso es peor."); },
+    interactives:[
+      {x:560,y:340,radius:66,label:"Entrar al hospital",action(){
+        triggerGlitch("hospital",430);
+        showModal(`La guardia está vacía.\n\nLas camillas están alineadas. Los monitores apagados. Los historiales abiertos sobre el mostrador.\n\nLa última nota médica no habla de pacientes.\n\nHabla de transición de presencia a registro.`,()=>addClue("Transición a registro","El hospital registró la presencia humana como un proceso de transferencia."));
+      }},
+      {x:745,y:278,radius:70,label:"Ir a la estación",action(){transition("stationExterior",{x:92,y:292});}}
+    ]
+  };
+
+  // CAPÍTULO 5
+  scenes.stationExterior={
+    tag:"CAPÍTULO 5 · ESTACIÓN CENTRAL",
+    weight:5,
+    objective:()=> flags.stationKey ? "Entrar a la estación." : "Investigar el exterior de la estación.",
+    isWalkable:(x,y)=>!(x>410&&x<760&&y>90&&y<430),
+    draw(){
+      rect(0,0,790,555,"#020202"); rect(0,240,790,110,"#0a0a0a","#151515");
+      rect(410,90,350,340,"#111","#292929");
+      rect(458,138,245,82,"#151515","#303030"); rect(555,312,70,118,"#080808","#333");
+      textSmall("ESTACIÓN CENTRAL",480,124);
+      for(let i=0;i<4;i++){line(0,390+i*24,790,390+i*24,"#2a2a2a");}
+      drawCar(250,290,0);
+      drawGrid();
+    },
+    onEnter(){ setThought("Las vías atraviesan Blackland como una segunda red."); },
+    interactives:[
+      {x:250,y:290,radius:52,label:"Examinar vehículo",action(){
+        flags.stationKey=true;
+        showModal(`El vehículo de mantenimiento está vacío.\n\nEn el tablero hay una llave con etiqueta de servicio.\n\nNo parece olvidada. Parece dejada.`,()=>addClue("Llave de servicio","Una llave de mantenimiento permite entrar a zonas internas de la estación."));
+      }},
+      {x:590,y:360,radius:64,label:"Entrar a estación",hidden:()=>!flags.stationKey,action(){transition("platform",{x:95,y:310});}}
+    ]
+  };
+
+  scenes.platform={
+    tag:"CAPÍTULO 5 · ANDENES",
+    weight:6,
+    objective:()=> flags.stationSchedule&&flags.stationPlatform&&flags.stationSignal ? "Avanzar hacia la plaza central." : "Revisar los andenes.",
+    isWalkable:(x,y)=>x>40&&x<750&&y>80&&y<475,
+    draw(){
+      rect(0,0,790,555,"#020202"); rect(40,80,710,395,"#0d0d0d","#292929");
+      for(let y of [150,250,350]){rect(70,y,650,38,"#141414","#303030");}
+      line(75,210,720,210,"#292929",2); line(75,225,720,225,"#292929",2); 
+      line(75,310,720,310,"#292929",2); line(75,325,720,325,"#292929",2);
+      rect(570,120,110,65,"#111","#333"); textSmall("PANEL",600,112);
+      rect(120,370,120,60,"#101010","#2a2a2a"); textSmall("CABINA",150,362);
+      drawGrid();
+    },
+    onEnter(){ setThought("No hay trenes llegando. No hay trenes saliendo. Pero el horario sigue presente."); },
+    interactives:[
+      {x:620,y:150,radius:58,label:"Revisar horarios",action(){
+        flags.stationSchedule=true;
+        showModal(`El panel de horarios no tiene energía.\n\nAun así, las placas mecánicas quedaron alineadas en una misma palabra.\n\nRETORNO.\n\nTodas las líneas. Todos los destinos.`,()=>{addClue("Horarios alineados","Todos los destinos de la estación figuran como retorno.");checkStation();});
+      }},
+      {x:180,y:400,radius:58,label:"Revisar cabina",action(){
+        flags.stationSignal=true;
+        triggerGlitch("stationCabin",520);
+        showModal(`La cabina de control conserva una grabación en cinta.\n\nLa voz está degradada.\n\n“Si la estación marca retorno, no suban. La ciudad ya no está moviendo cuerpos. Está moviendo registros.”`,()=>{addClue("Grabación de estación","La estación diferencia cuerpos de registros.");checkStation();});
+      }},
+      {x:405,y:260,radius:60,label:"Caminar por andén",action(){
+        flags.stationPlatform=true;
+        showModal(`El andén repite el mismo tramo.\n\nCaminé hasta el final y volví al centro sin doblar.\n\nEl espacio no está roto.\n\nEstá obedeciendo otra medida.`,()=>{addClue("Andén repetido","El espacio de la estación repite sectores sin transición visible.");checkStation();});
+      }},
+      {x:742,y:430,radius:70,label:"Salir hacia plaza",hidden:()=>!flags.stationSchedule||!flags.stationPlatform||!flags.stationSignal,action(){playStringCue("chapter"); transition("plaza",{x:90,y:290});}}
+    ]
+  };
+  function checkStation(){ if(flags.stationSchedule&&flags.stationPlatform&&flags.stationSignal) setThought("La estación no conecta lugares. Conecta estados."); else setThought("La estación conserva movimiento sin desplazamiento."); }
+
+  // CAPÍTULO 6
+  scenes.plaza={
+    tag:"CAPÍTULO 6 · PLAZA CENTRAL",
+    weight:7,
+    objective:()=> flags.centerGate ? "Subir al observatorio." : "Investigar la plaza central.",
+    isWalkable:()=>true,
+    draw(){
+      rect(0,0,790,555,"#010101"); rect(85,60,620,430,"#080808","#222");
+      for(let r=0;r<5;r++){ctx.strokeStyle=`rgba(80,70,60,${.12-r*.015})`;ctx.strokeRect(160+r*35,120+r*24,470-r*70,310-r*48);}
+      rect(360,240,70,70,"#111","#333"); textSmall("MONUMENTO",338,232);
+      for(let i=0;i<8;i++){const a=i*Math.PI*2/8;rect(395+Math.cos(a)*180-12,275+Math.sin(a)*120-12,24,24,"#111","#292929");}
+      drawGrid();
+    },
+    onEnter(){ setThought("La plaza no tiene viento. Ni siquiera el aire parece atravesarla."); },
+    interactives:[
+      {x:395,y:275,radius:72,label:"Examinar monumento",action(){
+        flags.plazaMarks=true;
+        triggerGlitch("monument",600);
+        showModal(`El monumento no tiene nombre.\n\nLa placa fue retirada, pero quedaron marcas alrededor.\n\nNo intentaban borrar a alguien.\n\nIntentaban borrar la idea de centro.`,()=>{addClue("Centro borrado","La plaza conserva un centro físico, pero intenta negar su función."); flags.centerGate=true; setThought("Hay un edificio alto al norte.");});
+      }},
+      {x:395,y:74,radius:76,label:"Subir al observatorio",hidden:()=>!flags.centerGate,action(){transition("observatory",{x:395,y:430});}}
+    ]
+  };
+
+  scenes.observatory={
+    tag:"CAPÍTULO 6 · OBSERVATORIO",
+    weight:8,
+    objective:()=> flags.observatoryMap ? "Bajar al centro real de Blackland." : "Observar Blackland desde arriba.",
+    isWalkable:(x,y)=>x>70&&x<720&&y>70&&y<480,
+    draw(){
+      rect(0,0,790,555,"#010101"); rect(70,70,650,410,"#080808","#202020");
+      for(let i=0;i<18;i++){rect(95+i*34,90,18,45+(i%5)*18,"#0b0b0b","#151515");}
+      rect(145,150,500,250,"#0c0c0c","#292929");
+      // city map
+      ctx.strokeStyle="#3a3029";
+      for(let i=0;i<9;i++){line(170+i*50,168,160+i*35,382,"#3a3029");line(162,190+i*22,630,175+i*18,"#332d27");}
+      rect(372,245,46,46,"#121212","#444");
+      drawGrid();
+    },
+    onEnter(){ setThought("Desde arriba, Blackland no parece una ciudad. Parece un circuito."); },
+    interactives:[
+      {x:395,y:268,radius:76,label:"Observar mapa urbano",action(){
+        flags.observatoryMap=true;
+        triggerGlitch("observatory",700);
+        showModal(`El mapa completo no coincide con ninguna calle que caminé.\n\nLa antena, la fábrica, el archivo, el hospital y la estación forman una ruta cerrada.\n\nEl centro no está en la plaza.\n\nEstá debajo.`,()=>{addClue("Circuito urbano","Los puntos principales de Blackland forman una ruta cerrada hacia un centro subterráneo.");setThought("Tengo que bajar.");});
+      }},
+      {x:395,y:462,radius:74,label:"Bajar al centro",hidden:()=>!flags.observatoryMap,action(){playStringCue("chapter"); transition("finalChamber",{x:92,y:285});}}
+    ]
+  };
+
+  // CAPÍTULO 7
+  scenes.finalChamber={
+    tag:"CAPÍTULO 7 · CENTRO REAL",
+    weight:9,
+    objective:()=> flags.finalA&&flags.finalB&&flags.finalC ? "Activar el registro final." : "Reconstruir el sistema de Blackland.",
+    isWalkable:(x,y)=>x>45&&x<745&&y>65&&y<490,
+    draw(){
+      rect(0,0,790,555,"#000");
+      rect(45,65,700,425,"#050505","#202020");
+      ctx.strokeStyle="#2d2924";
+      for(let r=55;r<245;r+=28){ctx.beginPath();ctx.arc(395,278,r,0,Math.PI*2);ctx.stroke();}
+      for(let i=0;i<24;i++){const a=i*Math.PI*2/24;line(395+Math.cos(a)*60,278+Math.sin(a)*60,395+Math.cos(a)*238,278+Math.sin(a)*238,"#241f1b");}
+      rect(335,218,120,120,"#0e0e0e","#3a342e");
+      rect(130,245,80,65,"#090909","#292929"); textSmall("PRESENCIA",126,236);
+      rect(580,245,80,65,"#090909","#292929"); textSmall("RESPUESTA",574,236);
+      rect(355,90,80,65,"#090909","#292929"); textSmall("FORMA",376,82);
+      rect(370,253,50,50,"#030303","#444");
+      drawGrid();
+    },
+    onEnter(){ setThought("No hay salida visible. Solo relaciones."); },
+    interactives:[
+      {x:170,y:278,radius:62,label:"Leer presencia",action(){
+        flags.finalA=true; triggerGlitch("finalA",400);
+        showModal(`PRESENCIA\n\nNo se define por ocupar un espacio.\n\nSe define por alterar lo que ocurre alrededor.`,()=>{addClue("Presencia","Presencia no es ubicación. Es capacidad de alterar el entorno.");checkFinal();});
+      }},
+      {x:620,y:278,radius:62,label:"Leer respuesta",action(){
+        flags.finalB=true; triggerGlitch("finalB",400);
+        showModal(`RESPUESTA\n\nNo se define por repetir una acción.\n\nSe define por poder interrumpirla.`,()=>{addClue("Respuesta","Respuesta no es repetición. Es posibilidad de interrupción.");checkFinal();});
+      }},
+      {x:395,y:122,radius:62,label:"Leer forma",action(){
+        flags.finalC=true; triggerGlitch("finalC",400);
+        showModal(`FORMA\n\nPuede conservarse sin vida.\n\nPuede volverse perfecta cuando ya no necesita responder.`,()=>{addClue("Forma","La forma puede sobrevivir a aquello que la hacía viva.");checkFinal();});
+      }},
+      {x:395,y:278,radius:78,label:"Activar registro final",hidden:()=>!flags.finalA||!flags.finalB||!flags.finalC,action(){showFinal();}}
+    ]
+  };
+  function checkFinal(){ if(flags.finalA&&flags.finalB&&flags.finalC) setThought("El centro está listo."); else setThought("Cada palabra cambia el sentido de las anteriores."); }
+
+  function showFinal(){
+    triggerGlitch("final",1300,true);
+    startFinalStrings();
+    if(audioCtx && droneGain){
+      const now = audioCtx.currentTime;
+      droneGain.gain.cancelScheduledValues(now);
+      droneGain.gain.linearRampToValueAtTime(0.025, now + 2.8);
+    }
+    const text =
+`BLACKLAND · REGISTRO FINAL
+
+La ciudad no fue destruida.
+
+Tampoco fue abandonada.
+
+Blackland alcanzó una forma completa sin necesitar presencia.
+
+Durante años, cada sistema aprendió a sostenerse por repetición: producción, circulación, archivo, asistencia, vivienda, retorno.
+
+La ciudad siguió funcionando hasta que funcionar dejó de requerir respuesta.
+
+Entonces no hubo catástrofe.
+
+Hubo cierre.
+
+Las personas no desaparecieron como cuerpos en una escena de violencia.
+
+Fueron registradas como continuidad.
+
+La fábrica las nombró integración.
+El hospital las nombró transición.
+La escuela las nombró presencia en estructura.
+La estación las nombró retorno.
+El archivo eliminó las salidas.
+
+Todo conservó su forma.
+
+Ese era el centro de Blackland.
+
+No una máquina escondida.
+
+No una causa única.
+
+Una ciudad entera organizada para demostrar que una estructura puede seguir existiendo cuando ya no queda nadie capaz de interrumpirla.
+
+Me quedé frente al registro hasta que entendí por qué el silencio no era una falta.
+
+Era el resultado.
+
+Blackland no se apagó cuando perdió energía.
+
+Blackland se apagó cuando ya no hubo diferencia entre estar viva y seguir funcionando.`;
+
+    modal.innerHTML = `
+      <div id="modalCard">
+        <div class="endingTitle">FINAL</div>
+        <div id="modalText">${escapeHtml(text)}</div>
+        <div class="sep"></div>
+        <button class="btn" id="restartBtn">Volver a empezar</button>
+      </div>`;
+    modal.style.display="flex";
+    document.getElementById("restartBtn").onclick=()=>location.reload();
+  }
+
+})();
+</script>
+</body>
+</html>
